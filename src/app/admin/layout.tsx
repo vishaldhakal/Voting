@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {  useAuth } from "@/context/AuthContext";
+import { ExternalLink, LogOut } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 
 export default function AdminLayout({
@@ -18,11 +20,10 @@ export default function AdminLayout({
     const verifyAuth = async () => {
       try {
         const isAuth = await checkAuthStatus();
-
         if (!isAuth) {
           router.push("/adminlogin");
         }
-      } catch  {
+      } catch {
         router.push("/adminlogin");
       } finally {
         setIsLoading(false);
@@ -30,26 +31,36 @@ export default function AdminLayout({
     };
 
     verifyAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  // Show loading state or nothing while checking authentication
-  if (isLoading) {
-    return null; // Or you could return a loading spinner
-  }
-
-  // If not authenticated, don't render anything
-  if (!isAuthenticated) {
+  if (isLoading || !isAuthenticated) {
     return null;
   }
 
+  const handleLogout = () => {
+    logout();
+    router.push("/adminlogin");
+  };
+
   return (
-    <div>
-      <header className="bg-white  p-4 flex justify-between items-center">
-        <h1 className="text-xl font-bold"></h1>
-        <div className="flex items-center space-x-4">
-          <span>{user?.email}</span>
-          <Button onClick={logout} variant="destructive">
-            Logout
+    <div className="min-h-dvh bg-gray-50">
+      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-gray-900">Q&amp;A admin</p>
+            <p className="truncate text-xs text-gray-500">{user?.email}</p>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/topQuestion" target="_blank">
+              <ExternalLink className="h-4 w-4" />
+              <span className="hidden sm:inline">Top questions screen</span>
+              <span className="sm:hidden">Screen</span>
+            </Link>
+          </Button>
+          <Button onClick={handleLogout} variant="ghost" size="sm">
+            <LogOut className="h-4 w-4" />
+            <span className="hidden sm:inline">Log out</span>
           </Button>
         </div>
       </header>

@@ -1,92 +1,125 @@
 "use client";
 
 import { useState } from "react";
-import { PlusCircle } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Loader2, MessageSquarePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+
+const MAX_LENGTH = 500;
 
 interface QuestionFormProps {
-  onAddQuestion: (question: string) => void;
+  onAddQuestion: (question: string) => Promise<boolean>;
+  askingAs?: string;
+  disabled?: boolean;
 }
 
-export default function QuestionForm({ onAddQuestion }: QuestionFormProps) {
+export default function QuestionForm({
+  onAddQuestion,
+  askingAs,
+  disabled = false,
+}: QuestionFormProps) {
   const [question, setQuestion] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const trimmed = question.trim();
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (question.trim()) {
-      onAddQuestion(question);
+    if (!trimmed || isSubmitting) return;
+    setIsSubmitting(true);
+    const ok = await onAddQuestion(trimmed);
+    setIsSubmitting(false);
+    if (ok) {
       setQuestion("");
       setIsOpen(false);
     }
   };
 
   return (
-    <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4">
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogTrigger asChild>
-          <Button
-            className="w-full py-8 text-lg font-bold 
-                       bg-gradient-to-r from-purple-600 to-pink-600 
-                       hover:from-purple-700 hover:to-pink-700 
-                       transition-all duration-300 
-                       flex items-center justify-center gap-3 
-                       shadow-2xl hover:shadow-purple-500/50"
+    <DialogPrimitive.Root open={isOpen} onOpenChange={setIsOpen}>
+      {/* Bottom bar with the button that opens the form */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/90 px-4 pt-3 backdrop-blur pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-2xl">
+          <DialogPrimitive.Trigger asChild>
+            <Button
+              disabled={disabled}
+              className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-base font-semibold text-white shadow-md hover:from-blue-700 hover:to-purple-700 disabled:from-gray-200 disabled:to-gray-200 disabled:text-gray-600 disabled:opacity-100"
+            >
+              <MessageSquarePlus className="h-5 w-5" />
+              {disabled ? "Questions are closed for now" : "Ask a question"}
+            </Button>
+          </DialogPrimitive.Trigger>
+        </div>
+      </div>
+
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        {/*
+          On phones the form sits at the top of the screen, so the keyboard
+          never covers the text box or the send button. From the sm
+          breakpoint up it is a normal centred dialog.
+        */}
+        <DialogPrimitive.Content className="fixed inset-x-0 top-0 z-50 w-full rounded-b-2xl bg-white pt-[env(safe-area-inset-top)] shadow-xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-4 sm:inset-x-auto sm:left-1/2 sm:top-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pt-0 sm:data-[state=open]:slide-in-from-top-0">
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-4 p-4 sm:p-6"
           >
-            <PlusCircle className="w-6 h-6" />
-            Add Your Question
-          </Button>
-        </DialogTrigger>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <DialogPrimitive.Title className="text-lg font-semibold text-gray-900">
+                  Ask a question
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description className="mt-0.5 text-sm text-gray-500">
+                  {askingAs ? `Posting as ${askingAs}` : "Others can vote on it"}
+                </DialogPrimitive.Description>
+              </div>
+              <DialogPrimitive.Close
+                className="-mr-1 -mt-1 rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </DialogPrimitive.Close>
+            </div>
 
-        <DialogContent className="sm:max-w-[500px] rounded-2xl p-0 overflow-hidden">
-          <div className="bg-gradient-to-r from-purple-600 to-pink-600 p-6">
-            <DialogHeader className="text-white">
-              <DialogTitle className="text-3xl font-bold">
-                Ask a Question
-              </DialogTitle>
-              <DialogDescription className="text-purple-100">
-                Share your thoughts with the conference community
-              </DialogDescription>
-            </DialogHeader>
-          </div>
+            <div>
+              <textarea
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="Type your question"
+                maxLength={MAX_LENGTH}
+                rows={4}
+                autoFocus
+                className="block w-full resize-none rounded-xl border border-gray-300 bg-white px-4 py-3 text-base leading-relaxed text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                required
+              />
+              <p className="mt-1.5 text-right text-xs text-gray-400">
+                {question.length}/{MAX_LENGTH}
+              </p>
+            </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-6">
-            <Textarea
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Type your question here..."
-              className="w-full min-h-[150px] text-lg border-2 border-gray-300 
-                         rounded-xl focus:border-purple-500 
-                         focus:ring-2 focus:ring-purple-200 
-                         transition-all duration-300 
-                         resize-none"
-              required
-            />
-
-            {question.trim() && (
+            <div className="flex gap-3">
+              <DialogPrimitive.Close asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 flex-1 rounded-xl text-base"
+                >
+                  Cancel
+                </Button>
+              </DialogPrimitive.Close>
               <Button
                 type="submit"
-                className="w-full py-3 text-lg font-bold 
-                           bg-gradient-to-r from-blue-600 to-indigo-600 
-                           hover:from-blue-700 hover:to-indigo-700 
-                           transition-all duration-300 
-                           shadow-xl hover:shadow-blue-500/50"
+                disabled={!trimmed || isSubmitting}
+                className="h-11 flex-[2] rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-base font-semibold text-white hover:from-blue-700 hover:to-purple-700"
               >
-                Submit Question
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isSubmitting ? "Sending" : "Send question"}
               </Button>
-            )}
+            </div>
           </form>
-        </DialogContent>
-      </Dialog>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

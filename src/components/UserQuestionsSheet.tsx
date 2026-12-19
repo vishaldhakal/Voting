@@ -1,8 +1,8 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { ThumbsUp } from "lucide-react";
 import { Question } from "@/type/Question";
-import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 
 interface UserQuestionsSheetProps {
   questions: Question[];
@@ -12,46 +12,43 @@ export default function UserQuestionsSheet({
   questions,
 }: UserQuestionsSheetProps) {
   return (
-    <div className="p-4">
-      <SheetHeader className="mb-4">
-        <SheetTitle>My Questions</SheetTitle>
+    <div className="mx-auto max-w-2xl">
+      <SheetHeader className="mb-4 text-left">
+        <SheetTitle>My questions</SheetTitle>
+        <SheetDescription>Questions you asked in this session</SheetDescription>
       </SheetHeader>
 
       {questions.length === 0 ? (
-        <p className="text-center text-gray-500">No questions yet</p>
+        <p className="rounded-xl border border-dashed py-10 text-center text-sm text-gray-500">
+          You haven&apos;t asked anything yet
+        </p>
       ) : (
-        <div className="space-y-4">
-          <AnimatePresence>
-            {questions.map((question, index) => (
-              <motion.div
-                key={question.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{
-                  duration: 0.3,
-                  delay: index * 0.1,
-                }}
-                className="bg-white rounded-lg shadow-md p-4"
-              >
-                <div className="flex justify-between items-start">
-                  <div className="flex-grow mr-4">
-                    <p className="text-gray-800">{question.question_text}</p>
-                    <div className="text-sm text-gray-500 mt-2">
-                      Created on{" "}
-                      {new Date(question.created_at || "").toLocaleString()}
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-lg font-semibold text-blue-600">
-                      {question.vote_count}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
+        <ul className="space-y-3">
+          {questions.map((question) => (
+            <li
+              key={question.id}
+              className="flex items-start gap-3 rounded-xl border bg-white p-4"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="whitespace-pre-line break-words text-gray-900">
+                  {question.question_text}
+                </p>
+                {question.created_at && (
+                  <p className="mt-2 text-sm text-gray-500">
+                    {new Date(question.created_at).toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                )}
+              </div>
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-sm font-semibold text-blue-700">
+                <ThumbsUp className="h-3.5 w-3.5" />
+                <span className="tabular-nums">{question.vote_count}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
